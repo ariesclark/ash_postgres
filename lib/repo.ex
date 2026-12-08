@@ -160,6 +160,15 @@ defmodule AshPostgres.Repo do
   """
   @callback include_upsert_action?() :: boolean
 
+  @doc """
+  The load strategy reads through this repo use when they don't set Ash's `load_strategy`
+  option: `:separate`, a query per relationship, or `:inline`, related rows selected inline
+  with their parent rows. Defaults to `:separate`.
+
+  See the load strategies guide.
+  """
+  @callback default_load_strategy() :: :separate | :inline
+
   @doc "Disable expression errors for this repo"
   @callback disable_expr_error?() :: boolean
 
@@ -221,6 +230,8 @@ defmodule AshPostgres.Repo do
       def prefer_transaction?, do: true
 
       def prefer_transaction_for_atomic_updates?, do: false
+
+      def default_load_strategy, do: :separate
 
       def default_constraint_match_type(_type, _name), do: :exact
 
@@ -389,6 +400,7 @@ defmodule AshPostgres.Repo do
                      drop?: 0,
                      disable_atomic_actions?: 0,
                      include_upsert_action?: 0,
+                     default_load_strategy: 0,
                      disable_expr_error?: 0,
                      immutable_expr_error?: 0,
                      use_builtin_uuidv7_function?: 0

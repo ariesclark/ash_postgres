@@ -49,6 +49,17 @@ defmodule AshPostgres.Test.Comment do
 
     read(:read_in_titles)
 
+    read :read_in_transaction do
+      transaction?(true)
+    end
+
+    read :read_with_before_action do
+      prepare(fn query, _ ->
+        send(self(), {:prepared, :read_with_before_action})
+        Ash.Query.before_action(query, & &1)
+      end)
+    end
+
     # Create actions with manage_relationship from hooks
     create :create_with_post_from_before_transaction do
       argument(:rating, :map)

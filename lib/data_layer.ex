@@ -753,6 +753,12 @@ defmodule AshPostgres.DataLayer do
       end)
   end
 
+  def can?(resource, {:load_strategy, :inline, %{type: type} = relationship})
+      when type in [:has_many, :has_one, :belongs_to] do
+    can?(resource, {:join, relationship.destination}) and
+      not AshPostgres.DataLayer.Info.polymorphic?(relationship.destination)
+  end
+
   def can?(_, :boolean_filter), do: true
 
   def can?(_, {:aggregate, type})
@@ -943,6 +949,7 @@ defmodule AshPostgres.DataLayer do
           )
         )
         |> AshSql.Query.remap_mapped_fields(query)
+        |> AshPostgres.LoadStrategy.Inline.decode_results(query, repo)
         |> then(fn results ->
           if query.__ash_bindings__.context[:data_layer][:combination_of_queries?] do
             Enum.map(results, fn result ->
@@ -5242,6 +5249,16 @@ defmodule AshPostgres.DataLayer do
       query.__ash_bindings__.root_binding,
       select?
     )
+  end
+
+  @impl true
+  def default_load_strategy(resource) do
+    AshPostgres.DataLayer.Info.repo(resource, :read).default_load_strategy()
+  end
+
+  @impl true
+  def add_relationship_loads(query, loads, _resource) do
+    AshPostgres.LoadStrategy.Inline.add(query, loads)
   end
 
   def add_known_binding(query, data, known_binding) do

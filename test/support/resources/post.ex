@@ -166,6 +166,32 @@ defmodule AshPostgres.Test.Post do
 
     defaults([:read, :destroy])
 
+    read :bypass_all_read do
+      multitenancy(:bypass_all)
+    end
+
+    read :distinct_in_before_action do
+      prepare(fn query, _ ->
+        Ash.Query.before_action(query, &Ash.Query.distinct(&1, :title))
+      end)
+    end
+
+    read :loads_comments_in_before_action do
+      prepare(fn query, _ ->
+        Ash.Query.before_action(query, &Ash.Query.load(&1, :comments))
+      end)
+    end
+
+    read :unloads_comments_in_before_action do
+      prepare(fn query, _ ->
+        Ash.Query.before_action(query, &Ash.Query.unload(&1, [:comments]))
+      end)
+    end
+
+    read :with_modify_query do
+      modify_query({AshPostgres.Test.Post.KeepQuery, :modify, []})
+    end
+
     read :sorted_by_title do
       prepare(build(sort: [title: :asc]))
     end
@@ -901,6 +927,43 @@ defmodule AshPostgres.Test.Post do
       public?(true)
       destination_attribute(:post_id)
       filter(expr(likes > 10))
+    end
+
+    has_many :tenant_links, AshPostgres.MultitenancyTest.TenantPostLink do
+      public?(true)
+      destination_attribute(:source_id)
+    end
+
+    has_many :comments_titled_like_post, AshPostgres.Test.Comment do
+      public?(true)
+      destination_attribute(:post_id)
+      filter(expr(title == parent(title)))
+    end
+
+    has_many :first_comment_by_title, AshPostgres.Test.Comment do
+      public?(true)
+      destination_attribute(:post_id)
+      sort(title: :asc)
+      limit(1)
+    end
+
+    has_many :comments_read_in_transaction, AshPostgres.Test.Comment do
+      public?(true)
+      destination_attribute(:post_id)
+      read_action(:read_in_transaction)
+    end
+
+    has_many :comments_erroring_when_forbidden, AshPostgres.Test.Comment do
+      public?(true)
+      destination_attribute(:post_id)
+      authorize_read_with(:error)
+    end
+
+    has_many :comments_read_with_before_action, AshPostgres.Test.Comment do
+      public?(true)
+      destination_attribute(:post_id)
+      read_action(:read_with_before_action)
+      sort(title: :asc)
     end
 
     has_many :comments_sorted_by_likes, AshPostgres.Test.Comment do
@@ -1780,4 +1843,10 @@ defmodule AshPostgres.Test.Post.ManualUpdate do
       |> Ash.update!()
     }
   end
+end
+
+defmodule AshPostgres.Test.Post.KeepQuery do
+  @moduledoc false
+
+  def modify(_ash_query, ecto_query), do: {:ok, ecto_query}
 end

@@ -35,6 +35,9 @@ defmodule AshPostgres.TestNoSandboxRepo do
       Application.get_env(:ash_postgres, :no_extensions, [])
   end
 
+  def default_load_strategy,
+    do: Application.get_env(:ash_postgres, :test_load_strategy, :separate)
+
   def all_tenants do
     []
   end

@@ -43,6 +43,9 @@ defmodule AshPostgres.TestRepo do
 
   def default_constraint_match_type(_type, _name), do: :exact
 
+  def default_load_strategy,
+    do: Application.get_env(:ash_postgres, :test_load_strategy, :separate)
+
   def include_upsert_action?,
     do: Application.get_env(:ash_postgres, :test_include_upsert_action?, true)
 
